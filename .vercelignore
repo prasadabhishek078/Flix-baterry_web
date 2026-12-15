@@ -1,0 +1,18 @@
+# Research files saved while building the site (scraped search, maps and
+# directory pages, data dumps). None are used by the site; keep them off the
+# public deployment.
+all_extracted_reviews.json
+cid_page.html
+extracted_text.txt
+felix_maps_data.json
+google_*.html
+indiamart_*.html
+jd_raw.html
+justdial.html
+lrd_test.html
+maps_dump.html
+
+# Local tooling and secrets
+.env*
+.vercel
+.gitignore
