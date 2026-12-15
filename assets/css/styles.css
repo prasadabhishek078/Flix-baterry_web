@@ -97,23 +97,6 @@ html {
   overflow-x: hidden;
 }
 
-/* Lenis Smooth Scroll Engine Styles */
-html.lenis, html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
-.lenis.lenis-smooth iframe {
-  pointer-events: none;
-}
-
 /* ==========================================================================
    Off-screen sections pause their decorative infinite animations (see
    initOffscreenAnimationPause in app.js). Card-level will-change hints were

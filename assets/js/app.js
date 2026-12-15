@@ -1,9 +1,7 @@
 // ==========================================================================
 // FELIX AUTOMOTIVE BATTERIES — HIGH PERFORMANCE MOTION & APP CONTROLLER
-// Powered by Lenis Smooth Momentum Scrolling, GSAP 3 & ScrollTrigger
+// Native browser scrolling, GSAP 3 & ScrollTrigger
 // ==========================================================================
-
-let lenis = null;
 
 // ==========================================================================
 // 0. Device & Capability Helpers (mobile-first guards)
@@ -66,7 +64,7 @@ function initOffscreenAnimationPause() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initOffscreenAnimationPause();
-  initLenis();
+  initScrolling();
   initCustomCursor();
   initHeroEnergyCanvas();
   initHeroAntigravityMotion();
@@ -189,52 +187,16 @@ function revealOnScroll(targets, fromVars, opts = {}) {
 }
 
 // ==========================================================================
-// 1. Lenis Smooth Momentum Scrolling
+// 1. Scrolling
+// Native scrolling on every device. A JavaScript smooth-scroll layer (Lenis)
+// used to drive the desktop page: every scroll frame then had to wait for the
+// main thread, and on real hardware that produced repeatable 600-700ms freezes
+// that direct scrolling at the same speed did not. Native scrolling runs on the
+// browser's compositor thread, keeps moving while animations are busy, and
+// Chrome/Edge/Safari already animate mouse-wheel scrolling smoothly.
 // ==========================================================================
-function initLenis() {
-  // Touch devices keep native momentum scrolling: Lenis fights the OS scroller,
-  // breaks address-bar collapse and adds constant rAF work on mobile.
-  if (typeof Lenis === 'undefined' || isTouch() || isMobile() || prefersReducedMotion()) {
-    initNativeAnchorScroll();
-    return;
-  }
-
-  lenis = new Lenis({
-    lerp: 0.12, // frame-rate independent catch-up: smooth but immediately responsive
-    orientation: 'vertical',
-    gestureOrientation: 'vertical',
-    smoothWheel: true,
-    wheelMultiplier: 1,
-  });
-
-  if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add((time) => {
-      lenis.raf(time * 1000);
-    });
-    gsap.ticker.lagSmoothing(0);
-  } else {
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);
-  }
-
-  // Smooth anchor links with Lenis
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function(e) {
-      const targetId = this.getAttribute('href');
-      if (this.closest('#navMenuList') && this.closest('.open')) return; // drawer handles its own links
-      if (targetId && targetId !== '#') {
-        const targetEl = document.querySelector(targetId);
-        if (targetEl) {
-          e.preventDefault();
-          scrollToSection(targetEl);
-        }
-      }
-    });
-  });
+function initScrolling() {
+  initNativeAnchorScroll();
 }
 
 // Smooth-scrolls to a section so it lands right under the sticky navbar.
@@ -245,19 +207,6 @@ function scrollToSection(target) {
   const nav = document.getElementById('navbarMain');
   const navH = () => (nav ? nav.offsetHeight : 64);
   const desired = () => Math.max(0, Math.round(target.getBoundingClientRect().top + window.pageYOffset - navH()));
-
-  if (lenis) {
-    let tries = 0;
-    const go = (duration) => lenis.scrollTo(target, {
-      offset: -navH(),
-      duration,
-      onComplete: () => {
-        if (tries++ < 3 && Math.abs(target.getBoundingClientRect().top - navH()) > 4) go(0.5);
-      }
-    });
-    go(1.3);
-    return;
-  }
 
   const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
   let tries = 0;
@@ -283,7 +232,7 @@ function scrollToSection(target) {
   settle();
 }
 
-// Native smooth anchor scrolling (used whenever Lenis is disabled, e.g. mobile)
+// Smooth anchor scrolling for in-page links
 function initNativeAnchorScroll() {
   document.querySelectorAll('a[href^="#"]').forEach(a => {
     a.addEventListener('click', function (e) {
@@ -1491,7 +1440,6 @@ window.openModalEl = function (modal) {
   modal.classList.add('open');
   document.body.style.top = `-${modalScrollY}px`;
   document.body.classList.add('nav-scroll-locked');
-  if (lenis) lenis.stop();
 };
 
 window.closeAllModals = function () {
@@ -1501,7 +1449,6 @@ window.closeAllModals = function () {
   document.body.classList.remove('nav-scroll-locked');
   document.body.style.top = '';
   window.scrollTo(0, modalScrollY);
-  if (lenis) lenis.start();
 };
 
 function initModals() {
@@ -1766,7 +1713,6 @@ function initMobileNav() {
     toggle.setAttribute('aria-expanded', 'true');
     if (toggleIcon) toggleIcon.className = 'fa-solid fa-xmark';
     lockBody();
-    if (lenis) lenis.stop();
   }
 
   function closeMenu() {
@@ -1776,7 +1722,6 @@ function initMobileNav() {
     toggle.setAttribute('aria-expanded', 'false');
     if (toggleIcon) toggleIcon.className = 'fa-solid fa-bars';
     unlockBody();
-    if (lenis) lenis.start();
   }
 
   toggle.setAttribute('aria-expanded', 'false');
@@ -1883,10 +1828,6 @@ function initBackToTop() {
   });
 
   btn.addEventListener('click', () => {
-    if (lenis) {
-      lenis.scrollTo(0, { duration: 1.2 });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   });
 }
